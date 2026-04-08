@@ -533,6 +533,31 @@
     .empty-state-icon { font-size: 32px; margin-bottom: 8px; }
     .empty-state-text { font-size: 12px; line-height: 1.5; }
 
+    /* ── Search bar ── */
+    .search-bar {
+      padding: 0 16px 10px;
+      display: none;
+    }
+    .search-bar.visible { display: block; }
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px 7px 30px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      background: var(--bg-elevated) url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='7' cy='7' r='5' stroke='%239d9da0' stroke-width='1.4'/%3E%3Cpath d='M11 11l3.5 3.5' stroke='%239d9da0' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 10px center;
+      transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .search-input::placeholder { color: var(--text-tertiary); }
+    .search-count {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+    }
+
     /* ── Scope toggle ── */
     .scope-bar {
       display: flex;
@@ -620,6 +645,11 @@
     <div class="stat-num" id="stat-dupes">0</div>
     <div class="stat-label">Duplicated</div>
   </div>
+</div>
+
+<div class="search-bar" id="search-bar">
+  <input type="text" class="search-input" id="search-input" placeholder="Search scanned text..." spellcheck="false" />
+  <div class="search-count" id="search-count"></div>
 </div>
 
 <div class="group-list" id="group-list">
@@ -836,6 +866,8 @@
   // State
   // ═══════════════════════════════════════
   let textGroups = [];
+  let filteredGroups = [];
+  let searchQuery = '';
   let openGroupIndex = -1;
 
   // ═══════════════════════════════════════
@@ -1053,12 +1085,41 @@
   });
 
   // ═══════════════════════════════════════
+  // Search
+  // ═══════════════════════════════════════
+  function applySearch() {
+    const q = searchQuery.toLowerCase();
+    if (!q) {
+      filteredGroups = textGroups;
+    } else {
+      filteredGroups = textGroups.filter(g =>
+        g.text.toLowerCase().includes(q) ||
+        g.nodes.some(n => n.name.toLowerCase().includes(q))
+      );
+    }
+    const countEl = document.getElementById('search-count');
+    if (countEl) {
+      countEl.textContent = q
+        ? `${filteredGroups.length} of ${textGroups.length} groups`
+        : '';
+    }
+  }
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    searchQuery = e.target.value.trim();
+    openGroupIndex = -1;
+    applySearch();
+    renderGroups();
+  });
+
+  // ═══════════════════════════════════════
   // Render groups
   // ═══════════════════════════════════════
   function renderGroups() {
     const container = document.getElementById('group-list');
 
     if (!textGroups.length) {
+      document.getElementById('search-bar').classList.remove('visible');
       container.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon">T</div>
@@ -1067,7 +1128,18 @@
       return;
     }
 
-    container.innerHTML = textGroups.map((g, i) => {
+    document.getElementById('search-bar').classList.add('visible');
+
+    if (!filteredGroups.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">?</div>
+          <div class="empty-state-text">No text matching "<strong>${escapeHtml(searchQuery)}</strong>"</div>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = filteredGroups.map((g, i) => {
       const isDupe = g.nodes.length > 1;
       const truncated = g.text.length > 120 ? g.text.slice(0, 120) + '...' : g.text;
       const isOpen = i === openGroupIndex;
@@ -1167,7 +1239,7 @@
     const actionBtn = e.target.closest('[data-action]');
     if (!actionBtn) return;
     const idx = parseInt(actionBtn.dataset.idx);
-    const group = textGroups[idx];
+    const group = filteredGroups[idx];
     if (actionBtn.dataset.action === 'apply') applyChange(idx, group);
     else if (actionBtn.dataset.action === 'ai') enhanceWithAI(idx, group);
   });
@@ -1282,7 +1354,10 @@ Give exactly 3 alternatives. For each, respond with ONLY the rewritten text on i
       }
       case 'scan-result': {
         textGroups = msg.groups;
+        searchQuery = '';
+        document.getElementById('search-input').value = '';
         openGroupIndex = -1;
+        applySearch();
         document.getElementById('stats').style.display = 'flex';
         document.getElementById('stat-total').textContent = msg.totalNodes;
         document.getElementById('stat-unique').textContent = msg.totalGroups;
@@ -1296,6 +1371,8 @@ Give exactly 3 alternatives. For each, respond with ONLY the rewritten text on i
         showToast('success', `Updated ${msg.count} text layer(s)`);
         const group = textGroups.find(g => g.text === msg.originalText);
         if (group) group.text = msg.newText;
+        applySearch();
+        renderGroups();
         break;
       }
       case 'all-matches': {
