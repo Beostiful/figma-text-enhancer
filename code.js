@@ -1,10 +1,10 @@
 // Figma Plugin – Text Enhancer AI
 // code.js runs in the Figma sandbox (no network access — API calls happen in ui.html)
+// Uses async node access required by "documentAccess": "dynamic-page"
 
 figma.showUI(__html__, { width: 420, height: 680, title: 'Text Enhancer AI' });
 
 // ── Persistent storage via figma.clientStorage ──
-// localStorage is unreliable in Figma plugin iframes; clientStorage persists across reloads.
 
 const STORAGE_KEYS = [
   'te-provider',
@@ -28,7 +28,7 @@ loadAllSettings();
 
 // ── Scan text nodes in selection ──
 
-function collectTextNodes(node) {
+async function collectTextNodes(node) {
   const results = [];
   try {
     if (node.type === 'TEXT' && node.characters && node.characters.trim()) {
@@ -43,13 +43,14 @@ function collectTextNodes(node) {
   }
   if ('children' in node) {
     for (const child of node.children) {
-      results.push(...collectTextNodes(child));
+      const childResults = await collectTextNodes(child);
+      results.push(...childResults);
     }
   }
   return results;
 }
 
-function scanSelection() {
+async function scanSelection() {
   const selection = figma.currentPage.selection;
   if (!selection.length) {
     figma.ui.postMessage({ type: 'scan-error', message: 'Select a frame first.' });
@@ -58,7 +59,8 @@ function scanSelection() {
 
   const allTextNodes = [];
   for (const node of selection) {
-    allTextNodes.push(...collectTextNodes(node));
+    const nodes = await collectTextNodes(node);
+    allTextNodes.push(...nodes);
   }
 
   if (!allTextNodes.length) {
@@ -73,7 +75,7 @@ function scanSelection() {
     if (!groups[key]) {
       groups[key] = { text: key, nodes: [] };
     }
-    groups[key].nodes.push({ id: tn.id, name: tn.name, fontSize: tn.fontSize });
+    groups[key].nodes.push({ id: tn.id, name: tn.name });
   }
 
   // Sort: most duplicates first, then alphabetically
@@ -92,19 +94,19 @@ function scanSelection() {
 
 // ── Scan entire page for matching text ──
 
-function findAllMatchingText(originalText) {
+async function findAllMatchingText(originalText) {
   const results = [];
-  function walk(node) {
+  async function walk(node) {
     if (node.type === 'TEXT' && node.characters === originalText) {
       results.push({ id: node.id, name: node.name });
     }
     if ('children' in node) {
       for (const child of node.children) {
-        walk(child);
+        await walk(child);
       }
     }
   }
-  walk(figma.currentPage);
+  await walk(figma.currentPage);
   return results;
 }
 
@@ -113,14 +115,13 @@ function findAllMatchingText(originalText) {
 async function replaceText(nodeIds, newText) {
   let updated = 0;
   for (const id of nodeIds) {
-    const node = figma.getNodeById(id);
+    const node = await figma.getNodeByIdAsync(id);
     if (!node || node.type !== 'TEXT') continue;
 
     // Load all fonts used in this text node
     const len = node.characters.length;
     const fontsToLoad = new Set();
     if (len === 0) {
-      // For empty text nodes, load the default font
       const font = node.fontName;
       if (font !== figma.mixed) {
         fontsToLoad.add(JSON.stringify(font));
@@ -150,12 +151,12 @@ figma.ui.onmessage = async (msg) => {
   try {
     switch (msg.type) {
       case 'scan': {
-        scanSelection();
+        await scanSelection();
         break;
       }
 
       case 'find-all-matching': {
-        const matches = findAllMatchingText(msg.originalText);
+        const matches = await findAllMatchingText(msg.originalText);
         figma.ui.postMessage({
           type: 'all-matches',
           originalText: msg.originalText,
@@ -176,8 +177,7 @@ figma.ui.onmessage = async (msg) => {
       }
 
       case 'replace-all-in-page': {
-        // Find ALL instances of originalText across the entire page
-        const allMatches = findAllMatchingText(msg.originalText);
+        const allMatches = await findAllMatchingText(msg.originalText);
         const ids = allMatches.map(m => m.id);
         const count = await replaceText(ids, msg.newText);
         figma.ui.postMessage({
@@ -190,7 +190,7 @@ figma.ui.onmessage = async (msg) => {
       }
 
       case 'highlight-node': {
-        const node = figma.getNodeById(msg.nodeId);
+        const node = await figma.getNodeByIdAsync(msg.nodeId);
         if (node) {
           figma.currentPage.selection = [node];
           figma.viewport.scrollAndZoomIntoView([node]);
