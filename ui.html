@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    :root {
+      --bg: #fff;
+      --bg-elevated: #f7f7f8;
+      --bg-hover: #f0f1f3;
+      --bg-active: #e8e9ec;
+      --border: #e5e5e7;
+      --border-focus: #7c5cfc;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b6f;
+      --text-tertiary: #9d9da0;
+      --accent: #7c5cfc;
+      --accent-hover: #6a48e8;
+      --accent-light: #ece8ff;
+      --success: #16a34a;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left { flex: 1; min-width: 0; }
+    .header-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+    .header-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .icon-btn.active { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    /* ── Status indicator dot ── */
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      position: absolute;
+      top: 5px;
+      right: 5px;
+    }
+    .status-dot.ok { background: var(--success); }
+    .status-dot.missing { background: var(--error); }
+
+    /* ── Views ── */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ── Settings page ── */
+    .settings-page { padding: 16px; }
+    .settings-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .settings-back {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .settings-back:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .settings-back svg { width: 14px; height: 14px; }
+    .settings-title { font-size: 15px; font-weight: 700; }
+
+    .setting-group { margin-bottom: 20px; }
+    .setting-group-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 8px;
+    }
+    .setting-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .setting-row + .setting-row {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .setting-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .setting-hint {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      line-height: 1.4;
+    }
+    .setting-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: 'SF Mono', Monaco, Menlo, monospace;
+      outline: none;
+      background: var(--bg);
+      transition: border-color 0.15s;
+    }
+    .setting-input:focus { border-color: var(--accent); }
+    .setting-select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.15s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239d9da0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+    .setting-select:focus { border-color: var(--accent); }
+
+    .key-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 10px;
+    }
+    .key-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .key-status.valid .key-status-dot { background: var(--success); }
+    .key-status.valid { color: var(--success); }
+    .key-status.missing .key-status-dot { background: var(--error); }
+    .key-status.missing { color: var(--error); }
+
+    /* ── Provider picker ── */
+    .provider-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .provider-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      background: var(--bg);
+      user-select: none;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .provider-card:hover { border-color: var(--accent); color: var(--accent); }
+    .provider-card.active {
+      border-color: var(--accent);
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    /* ── Provider config (shown/hidden) ── */
+    .provider-config { display: none; }
+    .provider-config.active { display: block; }
+
+    .settings-footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-tertiary);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+    .settings-footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .settings-footer a:hover { text-decoration: underline; }
+
+    /* ── Scan bar ── */
+    .scan-bar {
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      padding: 7px 14px;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--accent); }
+    .btn-ghost:hover:not(:disabled) { background: var(--accent-light); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-hover); }
+    .btn-sm { padding: 4px 10px; font-size: 10px; }
+    .btn-full { width: 100%; }
+
+    /* ── Stats strip ── */
+    .stats {
+      display: flex;
+      gap: 0;
+      padding: 0 16px 10px;
+    }
+    .stat {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+    .stat:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+    .stat:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; border-left: none; }
+    .stat:nth-child(2) { border-left: none; }
+    .stat-num { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .stat-label { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; }
+
+    /* ── Text group list ── */
+    .group-list { padding: 0 16px 12px; }
+    .group-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 8px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .group-item:hover { border-color: var(--accent); }
+    .group-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .group-head:hover { background: var(--bg-hover); }
+    .group-badge {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .group-badge.single { background: var(--bg-active); color: var(--text-tertiary); }
+    .group-text { flex: 1; min-width: 0; }
+    .group-text-content {
+      font-size: 12px;
+      line-height: 1.45;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .group-text-meta {
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin-top: 3px;
+    }
+    .group-chevron {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      margin-top: 4px;
+      transition: transform 0.2s;
+      color: var(--text-tertiary);
+    }
+    .group-item.open .group-chevron { transform: rotate(90deg); }
+
+    /* ── Expanded detail ── */
+    .group-detail {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      background: var(--bg-elevated);
+    }
+    .group-item.open .group-detail { display: block; }
+    .detail-section { margin-bottom: 10px; }
+    .detail-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-tertiary);
+      margin-bottom: 5px;
+    }
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    .node-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 10px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .node-chip:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+    .node-chip .locate-icon { font-size: 11px; }
+
+    /* ── Edit textarea ── */
+    .edit-area {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+      font-size: 12px;
+      font-family: inherit;
+      line-height: 1.45;
+      resize: vertical;
+      min-height: 48px;
+      outline: none;
+      background: var(--bg);
+    }
+    .edit-area:focus { border-color: var(--accent); }
+    .action-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ── AI suggestion area ── */
+    .ai-section {
+      margin-top: 10px;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px dashed var(--accent);
+      border-radius: var(--radius-sm);
+    }
+    .ai-section .detail-label { color: var(--accent); }
+    .ai-loading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 0;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+    .ai-loading .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .ai-suggestions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .ai-suggestion {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 12px;
+      line-height: 1.45;
+      background: var(--bg);
+    }
+    .ai-suggestion:hover {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+    .ai-suggestion-label {
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 3px;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── Tone selector ── */
+    .tone-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .tone-chip {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: var(--bg);
+      color: var(--text-secondary);
+    }
+    .tone-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .tone-chip:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 500;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.25s;
+      pointer-events: none;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .toast.success { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
+    .toast.error { background: var(--error-bg); color: var(--error); border: 1px solid var(--error); }
+    .toast.info { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent); }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-tertiary);
+    }
+    .empty-state-icon { font-size: 32px; margin-bottom: 8px; }
+    .empty-state-text { font-size: 12px; line-height: 1.5; }
+
+    /* ── Scope toggle ── */
+    .scope-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px 10px;
+    }
+    .scope-bar-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      white-space: nowrap;
+    }
+    .scope-row {
+      display: flex;
+      gap: 4px;
+      flex: 1;
+    }
+    .scope-btn {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      background: var(--bg);
+      color: var(--text-secondary);
+      transition: all 0.15s;
+    }
+    .scope-btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-title">Text Enhancer AI</div>
+    <div class="header-sub">Scan, enhance & bulk-replace text in your designs</div>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" id="settings-toggle" title="Settings" style="position:relative;">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="8" cy="8" r="2.2"/>
+        <path d="M13.1 10a1.2 1.2 0 0 0 .2 1.3l.1.1a1.4 1.4 0 1 1-2 2l-.1-.1A1.2 1.2 0 0 0 10 13.1v.2a1.4 1.4 0 0 1-2.8 0v-.1A1.2 1.2 0 0 0 6 12a1.2 1.2 0 0 0-1.3.2l-.1.1a1.4 1.4 0 1 1-2-2l.1-.1A1.2 1.2 0 0 0 2.9 9h-.2a1.4 1.4 0 0 1 0-2.8h.1A1.2 1.2 0 0 0 4 5a1.2 1.2 0 0 0-.2-1.3l-.1-.1a1.4 1.4 0 1 1 2-2l.1.1A1.2 1.2 0 0 0 7 2.9V2.7a1.4 1.4 0 0 1 2.8 0v.1A1.2 1.2 0 0 0 11 4a1.2 1.2 0 0 0 1.3-.2l.1-.1a1.4 1.4 0 1 1 2 2l-.1.1A1.2 1.2 0 0 0 13.1 7v.2a1.4 1.4 0 0 1 0 2.8z"/>
+      </svg>
+      <div class="status-dot missing" id="key-indicator"></div>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<!-- ── MAIN VIEW ── -->
+<!-- ═══════════════════════════════════════ -->
+<div class="view active" id="view-main">
+
+<div class="scan-bar">
+  <button class="btn btn-primary btn-full" id="scan-btn">Scan Selected Frame</button>
+</div>
+
+<div class="scope-bar">
+  <span class="scope-bar-label">Apply to</span>
+  <div class="scope-row" id="global-scope">
+    <div class="scope-btn active" data-scope="selection">In Selection</div>
+    <div class="scope-btn" data-scope="page">Entire Page</div>
+  </div>
+</div>
+
+<div class="stats" id="stats" style="display:none;">
+  <div class="stat">
+    <div class="stat-num" id="stat-total">0</div>
+    <div class="stat-label">Text Layers</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="stat-unique">0</div>
+    <div class="stat-label">Unique Texts</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num" id="stat-dupes">0</div>
+    <div class="stat-label">Duplicated</div>
+  </div>
+</div>
+
+<div class="group-list" id="group-list">
+  <div class="empty-state">
+    <div class="empty-state-icon">T</div>
+    <div class="empty-state-text">Select a frame and click<br/><strong>Scan Selected Frame</strong> to get started</div>
+  </div>
+</div>
+
+</div><!-- /view-main -->
+
+<!-- ═══════════════════════════════════════ -->
+<!-- ── SETTINGS VIEW ── -->
+<!-- ═══════════════════════════════════════ -->
+<div class="view" id="view-settings">
+  <div class="settings-page">
+
+    <div class="settings-header">
+      <button class="settings-back" id="settings-back" title="Back">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 12L6 8l4-4"/>
+        </svg>
+      </button>
+      <div class="settings-title">Settings</div>
+    </div>
+
+    <!-- Provider picker -->
+    <div class="setting-group">
+      <div class="setting-group-title">AI Provider</div>
+      <div class="provider-grid" id="provider-grid">
+        <div class="provider-card active" data-provider="claude">Claude</div>
+        <div class="provider-card" data-provider="openai">OpenAI</div>
+        <div class="provider-card" data-provider="gemini">Gemini</div>
+      </div>
+
+      <!-- Claude config -->
+      <div class="provider-config active" id="config-claude">
+        <div class="setting-card">
+          <div class="setting-row">
+            <label class="setting-label">API Key</label>
+            <div class="setting-hint">Get yours at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a></div>
+            <input type="password" class="setting-input provider-key" id="key-claude" placeholder="sk-ant-api03-..." spellcheck="false" autocomplete="off" />
+            <div class="key-status" id="key-status-claude">
+              <div class="key-status-dot"></div>
+              <span class="key-status-text"></span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label class="setting-label">Model</label>
+            <select class="setting-select provider-model" id="model-claude">
+              <option value="claude-haiku-4-5-20251001">Haiku 4.5 — fast, low cost</option>
+              <option value="claude-sonnet-4-20250514">Sonnet 4 — balanced</option>
+              <option value="claude-opus-4-20250514">Opus 4 — highest quality</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- OpenAI config -->
+      <div class="provider-config" id="config-openai">
+        <div class="setting-card">
+          <div class="setting-row">
+            <label class="setting-label">API Key</label>
+            <div class="setting-hint">Get yours at <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--accent)">platform.openai.com</a></div>
+            <input type="password" class="setting-input provider-key" id="key-openai" placeholder="sk-..." spellcheck="false" autocomplete="off" />
+            <div class="key-status" id="key-status-openai">
+              <div class="key-status-dot"></div>
+              <span class="key-status-text"></span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label class="setting-label">Model</label>
+            <select class="setting-select provider-model" id="model-openai">
+              <option value="gpt-4.1-nano">GPT-4.1 Nano — fastest, cheapest</option>
+              <option value="gpt-4.1-mini">GPT-4.1 Mini — fast, affordable</option>
+              <option value="gpt-4o-mini">GPT-4o Mini — fast, affordable</option>
+              <option value="gpt-4o">GPT-4o — balanced</option>
+              <option value="gpt-4.1">GPT-4.1 — highest quality</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gemini config -->
+      <div class="provider-config" id="config-gemini">
+        <div class="setting-card">
+          <div class="setting-row">
+            <label class="setting-label">API Key</label>
+            <div class="setting-hint">Get yours at <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent)">aistudio.google.com</a></div>
+            <input type="password" class="setting-input provider-key" id="key-gemini" placeholder="AIza..." spellcheck="false" autocomplete="off" />
+            <div class="key-status" id="key-status-gemini">
+              <div class="key-status-dot"></div>
+              <span class="key-status-text"></span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label class="setting-label">Model</label>
+            <select class="setting-select provider-model" id="model-gemini">
+              <option value="gemini-2.0-flash">Gemini 2.0 Flash — fast</option>
+              <option value="gemini-2.5-flash-preview-05-20">Gemini 2.5 Flash — balanced</option>
+              <option value="gemini-2.5-pro-preview-05-06">Gemini 2.5 Pro — highest quality</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Defaults -->
+    <div class="setting-group">
+      <div class="setting-group-title">Defaults</div>
+      <div class="setting-card">
+        <div class="setting-row">
+          <label class="setting-label">Default Tones</label>
+          <div class="setting-hint">Select one or more. All selected tones are combined in the AI prompt.</div>
+          <div class="tone-row" id="default-tone-chips">
+            <div class="tone-chip" data-tone="friendly">Friendly</div>
+            <div class="tone-chip" data-tone="motivational">Motivational</div>
+            <div class="tone-chip" data-tone="exciting">Exciting</div>
+            <div class="tone-chip" data-tone="simple">Simple</div>
+            <div class="tone-chip" data-tone="professional">Professional</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      Text Enhancer AI &mdash; Your key is stored locally and only sent to the selected provider.
+    </div>
+
+  </div>
+</div><!-- /view-settings -->
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ═══════════════════════════════════════
+  // Provider definitions
+  // ═══════════════════════════════════════
+  const PROVIDERS = {
+    claude: {
+      name: 'Claude',
+      async call(apiKey, model, prompt) {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 400,
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || 'Claude API error ' + res.status);
+        }
+        const data = await res.json();
+        return data.content[0]?.text || '';
+      },
+    },
+
+    openai: {
+      name: 'OpenAI',
+      async call(apiKey, model, prompt) {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + apiKey,
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 400,
+            messages: [{ role: 'user', content: prompt }],
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || 'OpenAI API error ' + res.status);
+        }
+        const data = await res.json();
+        return data.choices?.[0]?.message?.content || '';
+      },
+    },
+
+    gemini: {
+      name: 'Gemini',
+      async call(apiKey, model, prompt) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 400 },
+          }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || 'Gemini API error ' + res.status);
+        }
+        const data = await res.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      },
+    },
+  };
+
+  // ═══════════════════════════════════════
+  // State
+  // ═══════════════════════════════════════
+  let textGroups = [];
+  let openGroupIndex = -1;
+
+  // ═══════════════════════════════════════
+  // Settings persistence (safe storage wrapper)
+  // ═══════════════════════════════════════
+  const LS = {
+    provider:     'te-provider',
+    keyClaude:    'te-key-claude',
+    keyOpenai:    'te-key-openai',
+    keyGemini:    'te-key-gemini',
+    modelClaude:  'te-model-claude',
+    modelOpenai:  'te-model-openai',
+    modelGemini:  'te-model-gemini',
+    defaultTone:  'te-default-tone',
+    defaultScope: 'te-default-scope',
+  };
+
+  // Persist via figma.clientStorage (reliable) — sends messages to code.js
+  function store(key, value) {
+    parent.postMessage({ pluginMessage: { type: 'save-setting', key, value } }, '*');
+  }
+
+  // Read active provider from DOM (storage may not work in Figma iframe)
+  function getActiveProvider() {
+    const active = document.querySelector('.provider-card.active');
+    return active ? active.dataset.provider : 'claude';
+  }
+
+  function getActiveScope() {
+    const active = document.querySelector('#global-scope .scope-btn.active');
+    return active ? active.dataset.scope : 'selection';
+  }
+
+  function getActiveTones() {
+    const chips = document.querySelectorAll('#default-tone-chips .tone-chip.active');
+    if (!chips.length) return ['friendly'];
+    return [...chips].map(c => c.dataset.tone);
+  }
+
+  function loadSettings() {
+    const provider = getActiveProvider();
+    return {
+      provider,
+      apiKey: keyInputs[provider] ? keyInputs[provider].value.trim() : '',
+      model: modelSelects[provider] ? modelSelects[provider].value : '',
+      defaultTones: getActiveTones(),
+      defaultScope: getActiveScope(),
+    };
+  }
+
+  // ═══════════════════════════════════════
+  // Settings UI
+  // ═══════════════════════════════════════
+
+  // Elements
+  const providerCards = document.querySelectorAll('.provider-card');
+  const providerConfigs = document.querySelectorAll('.provider-config');
+  const keyInputs = {
+    claude: document.getElementById('key-claude'),
+    openai: document.getElementById('key-openai'),
+    gemini: document.getElementById('key-gemini'),
+  };
+  const modelSelects = {
+    claude: document.getElementById('model-claude'),
+    openai: document.getElementById('model-openai'),
+    gemini: document.getElementById('model-gemini'),
+  };
+  const defaultToneContainer = document.getElementById('default-tone-chips');
+
+  function hydrateSettings(saved) {
+    // saved = object from figma.clientStorage, e.g. { 'te-provider': 'openai', 'te-key-openai': 'sk-...' }
+    const provider = saved[LS.provider] || 'claude';
+
+    providerCards.forEach(c => c.classList.toggle('active', c.dataset.provider === provider));
+    providerConfigs.forEach(c => c.classList.toggle('active', c.id === 'config-' + provider));
+
+    for (const p of ['claude', 'openai', 'gemini']) {
+      if (keyInputs[p]) keyInputs[p].value = saved['te-key-' + p] || '';
+      if (modelSelects[p]) {
+        const savedModel = saved['te-model-' + p];
+        if (savedModel) modelSelects[p].value = savedModel;
+      }
+      updateKeyStatus(p);
+    }
+
+    const savedTones = (saved[LS.defaultTone] || 'friendly').split(',').filter(Boolean);
+    if (defaultToneContainer) {
+      defaultToneContainer.querySelectorAll('.tone-chip').forEach(chip => {
+        chip.classList.toggle('active', savedTones.includes(chip.dataset.tone));
+      });
+    }
+
+    const savedScope = saved[LS.defaultScope] || 'selection';
+    document.querySelectorAll('#global-scope .scope-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.scope === savedScope);
+    });
+
+    updateHeaderIndicator();
+  }
+
+  // Provider card click
+  document.getElementById('provider-grid').addEventListener('click', (e) => {
+    const card = e.target.closest('.provider-card');
+    if (!card) return;
+    const provider = card.dataset.provider;
+    store(LS.provider, provider);
+    providerCards.forEach(c => c.classList.toggle('active', c.dataset.provider === provider));
+    providerConfigs.forEach(c => c.classList.toggle('active', c.id === 'config-' + provider));
+    updateHeaderIndicator();
+  });
+
+  // Key inputs
+  for (const p of ['claude', 'openai', 'gemini']) {
+    if (keyInputs[p]) {
+      keyInputs[p].addEventListener('input', () => {
+        store('te-key-' + p, keyInputs[p].value);
+        updateKeyStatus(p);
+        updateHeaderIndicator();
+      });
+    }
+    if (modelSelects[p]) {
+      modelSelects[p].addEventListener('change', () => {
+        store('te-model-' + p, modelSelects[p].value);
+      });
+    }
+  }
+
+  if (defaultToneContainer) defaultToneContainer.addEventListener('click', (e) => {
+    const chip = e.target.closest('.tone-chip');
+    if (!chip) return;
+    chip.classList.toggle('active');
+    // Ensure at least one is selected
+    const active = defaultToneContainer.querySelectorAll('.tone-chip.active');
+    if (!active.length) chip.classList.add('active');
+    const tones = [...active].map(c => c.dataset.tone);
+    // Re-read after possible re-add
+    const final = [...defaultToneContainer.querySelectorAll('.tone-chip.active')].map(c => c.dataset.tone);
+    store(LS.defaultTone, final.join(','));
+  });
+  document.getElementById('global-scope').addEventListener('click', (e) => {
+    const btn = e.target.closest('.scope-btn');
+    if (!btn) return;
+    document.querySelectorAll('#global-scope .scope-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    store(LS.defaultScope, btn.dataset.scope);
+  });
+
+  function updateKeyStatus(provider) {
+    if (!keyInputs[provider]) return;
+    const key = keyInputs[provider].value.trim();
+    const statusEl = document.getElementById('key-status-' + provider);
+    if (!statusEl) return;
+    const textEl = statusEl.querySelector('.key-status-text');
+    if (key) {
+      statusEl.className = 'key-status valid';
+      if (textEl) textEl.textContent = 'Key saved (' + key.slice(0, 8) + '...)';
+    } else {
+      statusEl.className = 'key-status missing';
+      if (textEl) textEl.textContent = 'No API key configured';
+    }
+  }
+
+  function updateHeaderIndicator() {
+    // Read directly from the active provider's key input, not storage
+    const activeProvider = getActiveProvider();
+    const input = keyInputs[activeProvider];
+    const hasKey = input ? input.value.trim().length > 0 : false;
+    const dot = document.getElementById('key-indicator');
+    if (dot) dot.className = hasKey ? 'status-dot ok' : 'status-dot missing';
+  }
+
+  // Settings are hydrated when code.js sends 'load-settings' after reading figma.clientStorage.
+  // Request them now (code.js also sends on startup, but this covers race conditions).
+  parent.postMessage({ pluginMessage: { type: 'request-settings' } }, '*');
+
+  // ═══════════════════════════════════════
+  // View switching
+  // ═══════════════════════════════════════
+  function showView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + viewId).classList.add('active');
+    document.getElementById('settings-toggle').classList.toggle('active', viewId === 'settings');
+  }
+
+  document.getElementById('settings-toggle').addEventListener('click', () => {
+    const isSettings = document.getElementById('view-settings').classList.contains('active');
+    showView(isSettings ? 'main' : 'settings');
+  });
+  document.getElementById('settings-back').addEventListener('click', () => showView('main'));
+
+  // ═══════════════════════════════════════
+  // Toast
+  // ═══════════════════════════════════════
+  let toastTimer;
+  function showToast(type, msg) {
+    const el = document.getElementById('toast');
+    el.className = 'toast ' + type;
+    el.textContent = msg;
+    clearTimeout(toastTimer);
+    requestAnimationFrame(() => {
+      el.classList.add('visible');
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 3000);
+    });
+  }
+
+  // ═══════════════════════════════════════
+  // Scan
+  // ═══════════════════════════════════════
+  document.getElementById('scan-btn').addEventListener('click', () => {
+    const btn = document.getElementById('scan-btn');
+    btn.disabled = true;
+    btn.textContent = 'Scanning...';
+    parent.postMessage({ pluginMessage: { type: 'scan' } }, '*');
+    setTimeout(() => { btn.disabled = false; btn.textContent = 'Scan Selected Frame'; }, 500);
+  });
+
+  // ═══════════════════════════════════════
+  // Render groups
+  // ═══════════════════════════════════════
+  function renderGroups() {
+    const container = document.getElementById('group-list');
+
+    if (!textGroups.length) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">T</div>
+          <div class="empty-state-text">Select a frame and click<br/><strong>Scan Selected Frame</strong> to get started</div>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = textGroups.map((g, i) => {
+      const isDupe = g.nodes.length > 1;
+      const truncated = g.text.length > 120 ? g.text.slice(0, 120) + '...' : g.text;
+      const isOpen = i === openGroupIndex;
+
+      return `
+        <div class="group-item${isOpen ? ' open' : ''}" data-index="${i}">
+          <div class="group-head" data-index="${i}">
+            <div class="group-badge${isDupe ? '' : ' single'}">${g.nodes.length}</div>
+            <div class="group-text">
+              <div class="group-text-content">${escapeHtml(truncated)}</div>
+              <div class="group-text-meta">${g.nodes.map(n => n.name).slice(0, 3).join(', ')}${g.nodes.length > 3 ? '...' : ''}</div>
+            </div>
+            <svg class="group-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M6 4l4 4-4 4"/>
+            </svg>
+          </div>
+          <div class="group-detail" id="detail-${i}">
+            ${isOpen ? buildDetail(g, i) : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    container.querySelectorAll('.group-head').forEach(head => {
+      head.addEventListener('click', () => toggleGroup(parseInt(head.dataset.index)));
+    });
+  }
+
+  function toggleGroup(idx) {
+    openGroupIndex = openGroupIndex === idx ? -1 : idx;
+    renderGroups();
+    if (openGroupIndex >= 0) {
+      const el = document.querySelector(`[data-index="${openGroupIndex}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  function buildDetail(group, idx) {
+    const s = loadSettings();
+    const tones = ['friendly', 'motivational', 'exciting', 'simple', 'professional'];
+
+    return `
+      <div class="detail-section">
+        <div class="detail-label">Instances (${group.nodes.length})</div>
+        <div class="node-list">
+          ${group.nodes.map(n => `
+            <div class="node-chip" data-node-id="${n.id}">
+              <span class="locate-icon">&#8599;</span>
+              <span>${escapeHtml(n.name)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-label">Edit Text</div>
+        <textarea class="edit-area" id="edit-${idx}">${escapeHtml(group.text)}</textarea>
+        <div class="action-row">
+          <button class="btn btn-primary btn-sm" data-action="apply" data-idx="${idx}">Apply Change</button>
+          <button class="btn btn-ghost btn-sm" data-action="ai" data-idx="${idx}">Enhance with AI</button>
+        </div>
+      </div>
+      <div class="ai-section" id="ai-section-${idx}" style="display:none;">
+        <div class="detail-label">AI Suggestions &mdash; via ${PROVIDERS[s.provider].name}</div>
+        <div class="tone-row" id="tone-row-${idx}">
+          ${tones.map(t => `<div class="tone-chip${s.defaultTones.includes(t) ? ' active' : ''}" data-tone="${t}">${t.charAt(0).toUpperCase() + t.slice(1)}</div>`).join('')}
+        </div>
+        <div id="ai-content-${idx}"></div>
+      </div>
+    `;
+  }
+
+  // ═══════════════════════════════════════
+  // Delegated events
+  // ═══════════════════════════════════════
+  document.getElementById('group-list').addEventListener('click', (e) => {
+    const chip = e.target.closest('.node-chip');
+    if (chip) {
+      parent.postMessage({ pluginMessage: { type: 'highlight-node', nodeId: chip.dataset.nodeId } }, '*');
+      return;
+    }
+
+    const toneChip = e.target.closest('.tone-chip');
+    if (toneChip) {
+      toneChip.classList.toggle('active');
+      // Ensure at least one stays active
+      const row = toneChip.closest('.tone-row');
+      if (!row.querySelector('.tone-chip.active')) toneChip.classList.add('active');
+      return;
+    }
+
+    const suggestion = e.target.closest('.ai-suggestion');
+    if (suggestion) {
+      document.getElementById('edit-' + suggestion.dataset.idx).value = suggestion.dataset.text;
+      showToast('info', 'Suggestion loaded. Click Apply to use it.');
+      return;
+    }
+
+    const actionBtn = e.target.closest('[data-action]');
+    if (!actionBtn) return;
+    const idx = parseInt(actionBtn.dataset.idx);
+    const group = textGroups[idx];
+    if (actionBtn.dataset.action === 'apply') applyChange(idx, group);
+    else if (actionBtn.dataset.action === 'ai') enhanceWithAI(idx, group);
+  });
+
+  // ═══════════════════════════════════════
+  // Apply change
+  // ═══════════════════════════════════════
+  function applyChange(idx, group) {
+    const newText = document.getElementById('edit-' + idx).value;
+    if (newText === group.text) { showToast('info', 'Text unchanged.'); return; }
+
+    const scope = document.querySelector('#global-scope .scope-btn.active')?.dataset.scope || 'selection';
+
+    if (scope === 'page') {
+      parent.postMessage({ pluginMessage: { type: 'replace-all-in-page', originalText: group.text, newText } }, '*');
+    } else {
+      parent.postMessage({ pluginMessage: { type: 'replace', nodeIds: group.nodes.map(n => n.id), newText, originalText: group.text } }, '*');
+    }
+  }
+
+  // ═══════════════════════════════════════
+  // Enhance with AI (multi-provider)
+  // ═══════════════════════════════════════
+  async function enhanceWithAI(idx, group) {
+    const settings = loadSettings();
+    const providerKey = settings.provider;
+    const provider = PROVIDERS[providerKey];
+
+    // Read key directly from input (most reliable)
+    const liveKey = keyInputs[providerKey] ? keyInputs[providerKey].value.trim() : '';
+
+    if (!liveKey) {
+      showToast('error', `Add your ${provider.name} API key in Settings first.`);
+      showView('settings');
+      if (keyInputs[providerKey]) setTimeout(() => keyInputs[providerKey].focus(), 200);
+      return;
+    }
+
+    const aiSection = document.getElementById('ai-section-' + idx);
+    const aiContent = document.getElementById('ai-content-' + idx);
+    aiSection.style.display = 'block';
+
+    // Update label to reflect the current provider
+    const aiLabel = aiSection.querySelector('.detail-label');
+    if (aiLabel) aiLabel.innerHTML = 'AI Suggestions &mdash; via ' + provider.name;
+
+    const activeTones = [...document.querySelectorAll(`#tone-row-${idx} .tone-chip.active`)].map(c => c.dataset.tone);
+    if (!activeTones.length) activeTones.push('friendly');
+
+    aiContent.innerHTML = `
+      <div class="ai-loading">
+        <div class="spinner"></div>
+        Generating via ${provider.name}...
+      </div>`;
+
+    const toneDescriptions = {
+      friendly: 'warm, approachable, and conversational — like talking to a helpful friend',
+      motivational: 'inspiring, energizing, and encouraging — makes people feel excited to take action',
+      exciting: 'dynamic, bold, and high-energy — creates a sense of wow and enthusiasm',
+      simple: 'clear, plain language that anyone can understand — no jargon, no complexity',
+      professional: 'polished and confident but still human and easy to read — not corporate stiff',
+    };
+
+    const toneInstruction = activeTones.map(t => `${t} — ${toneDescriptions[t]}`).join('; ');
+    const toneLabel = activeTones.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(' + ');
+
+    const prompt = `You are a UX copywriter. Rewrite the following UI text to be easier to understand, more engaging, and less technical. Keep it concise — similar length or shorter.
+
+Tone: ${toneInstruction}
+
+Original text:
+"${group.text}"
+
+Give exactly 3 alternatives. For each, respond with ONLY the rewritten text on its own line. No numbering, no labels, no quotes, no explanation. Just 3 lines of text.`;
+
+    try {
+      const liveModel = modelSelects[providerKey] ? modelSelects[providerKey].value : settings.model;
+      const rawText = await provider.call(liveKey, liveModel, prompt);
+      const suggestions = rawText.split('\n').map(s => s.trim()).filter(s => s.length > 0).slice(0, 3);
+
+      if (!suggestions.length) {
+        aiContent.innerHTML = '<div style="color:var(--text-tertiary);font-size:11px;padding:8px 0;">No suggestions generated. Try again.</div>';
+        return;
+      }
+
+      aiContent.innerHTML = `
+        <div class="ai-suggestions">
+          ${suggestions.map((s, si) => `
+            <div class="ai-suggestion" data-idx="${idx}" data-text="${escapeAttr(s)}">
+              <div class="ai-suggestion-label">${toneLabel} Option ${si + 1}</div>
+              ${escapeHtml(s)}
+            </div>
+          `).join('')}
+        </div>`;
+
+    } catch (err) {
+      aiContent.innerHTML = `<div style="color:var(--error);font-size:11px;padding:8px 0;">${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  // ═══════════════════════════════════════
+  // Figma messages
+  // ═══════════════════════════════════════
+  window.onmessage = (event) => {
+    const msg = event.data.pluginMessage;
+    if (!msg) return;
+
+    switch (msg.type) {
+      case 'load-settings': {
+        try { hydrateSettings(msg.settings || {}); } catch (e) { console.error('Hydration error:', e); }
+        break;
+      }
+      case 'scan-result': {
+        textGroups = msg.groups;
+        openGroupIndex = -1;
+        document.getElementById('stats').style.display = 'flex';
+        document.getElementById('stat-total').textContent = msg.totalNodes;
+        document.getElementById('stat-unique').textContent = msg.totalGroups;
+        document.getElementById('stat-dupes').textContent = msg.groups.filter(g => g.nodes.length > 1).length;
+        renderGroups();
+        showToast('success', `Found ${msg.totalNodes} text layers (${msg.totalGroups} unique)`);
+        break;
+      }
+      case 'scan-error': { showToast('error', msg.message); break; }
+      case 'replace-done': {
+        showToast('success', `Updated ${msg.count} text layer(s)`);
+        const group = textGroups.find(g => g.text === msg.originalText);
+        if (group) group.text = msg.newText;
+        break;
+      }
+      case 'all-matches': {
+        showToast('info', `Found ${msg.matches.length} instances on this page`);
+        break;
+      }
+      case 'error': { showToast('error', msg.message); break; }
+    }
+  };
+
+  // ═══════════════════════════════════════
+  // Helpers
+  // ═══════════════════════════════════════
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function escapeAttr(str) {
+    return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+</script>
+</body>
+</html>
